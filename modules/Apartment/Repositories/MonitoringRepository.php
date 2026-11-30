@@ -285,6 +285,12 @@ class MonitoringRepository implements MonitoringRepositoryInterface
     {
         DB::beginTransaction();
         try {
+            logger([
+                'content_type'   => request()->header('Content-Type'),
+                'content_length' => request()->header('Content-Length'),
+                'raw'            => request()->getContent(),
+                'all'            => request()->all(),
+            ]);
             $monitoring = $this->findById($id);
             $this->createHistory($monitoring, MonitoringHistoryType::REGULATION_FORMED);
             $monitoring->update([
