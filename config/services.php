@@ -81,4 +81,9 @@ return [
         'client_secret' => env('SHAFFOF_ID_CLIENT_SECRET'),
         'redirect_uri' => env('SHAFFOF_ID_REDIRECT_URI'),
     ],
+
+    'court_integration' => [
+        'main_url' => env('COURT_INTEGRATION_MAIN_URL'),
+        'dev_url' => env('COURT_INTEGRATION_DEV_URL'),
+    ]
 ];
