@@ -85,5 +85,13 @@ return [
     'court_integration' => [
         'main_url' => env('COURT_INTEGRATION_MAIN_URL'),
         'dev_url' => env('COURT_INTEGRATION_DEV_URL'),
-    ]
+    ],
+
+    // Suv nazorat: hududlar kesimida avariyalar soni (api.shq.uz)
+    'suv_nazorat' => [
+        'url' => env('SUV_NAZORAT_URL', 'https://api.shq.uz/gw/suvsoz_uyjoyinspeksiya'),
+        'username' => env('SUV_NAZORAT_USERNAME'),
+        'password' => env('SUV_NAZORAT_PASSWORD'),
+        'timeout' => (int) env('SUV_NAZORAT_TIMEOUT', 30),
+    ],
 ];

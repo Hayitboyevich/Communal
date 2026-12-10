@@ -10,6 +10,7 @@ use Modules\Water\Http\Controllers\ProtocolTypeController;
 use Modules\Water\Http\Controllers\CardController;
 use Modules\Water\Http\Controllers\FineController;
 use Modules\Water\Http\Controllers\DefectController;
+use Modules\Water\Http\Controllers\AccidentReportController;
 
 
 
@@ -53,6 +54,10 @@ Route::group(['middleware' => ['auth:api', 'check-role']], function () {
 
     Route::controller(DefectController::class)->prefix('defect')->group(function () {
         Route::get('/', 'index');
+    });
+
+    Route::controller(AccidentReportController::class)->prefix('accident-report')->group(function () {
+        Route::get('/excel', 'excel');
     });
 
     Route::controller(DetailController::class)->prefix('detail')->group(function () {

@@ -178,14 +178,21 @@ class ViolationReportService
             ->pluck('cnt', 'unit_id');
     }
 
-    /** Mavjud uy-joylar soni – apartments jadvalidan */
+    /**
+     * Mavjud uy-joylar soni – apartments jadvalidan.
+     * apartments.region_id/district_id sinxronizatsiyada to'ldirilmaydi,
+     * shuning uchun hudud boshqaruv organi (companies) orqali olinadi.
+     */
     private function existingHouses(string $unitColumn, ?int $regionId): Collection
     {
-        return DB::table('apartments')
-            ->when($regionId, fn($q) => $q->where('region_id', $regionId))
-            ->whereNotNull($unitColumn)
-            ->groupBy($unitColumn)
-            ->selectRaw("{$unitColumn} AS unit_id, COUNT(*) AS cnt")
+        $unit = "COALESCE(a.{$unitColumn}, c.{$unitColumn})";
+
+        return DB::table('apartments as a')
+            ->leftJoin('companies as c', 'c.company_id', '=', 'a.company_id')
+            ->when($regionId, fn($q) => $q->whereRaw('COALESCE(a.region_id, c.region_id) = ?', [$regionId]))
+            ->whereRaw("{$unit} IS NOT NULL")
+            ->groupByRaw($unit)
+            ->selectRaw("{$unit} AS unit_id, COUNT(DISTINCT a.home_id) AS cnt")
             ->pluck('cnt', 'unit_id');
     }
 
