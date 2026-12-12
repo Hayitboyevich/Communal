@@ -61,6 +61,14 @@ return [
         'telegram_channel_id' => env('TURAR_JOY_SYNC_TELEGRAM_CHANNEL_ID'),
     ],
 
+    // GASN uylar ro'yxati (apartments:sync-gasn)
+    'turar_joy_list' => [
+        'url' => env('TURAR_JOY_LIST_URL', 'https://back-turarjoy.kommunal.uz/api/gasn/list'),
+        'login' => env('TURAR_JOY_LIST_LOGIN'),
+        'password' => env('TURAR_JOY_LIST_PASSWORD'),
+        'timeout' => (int) env('TURAR_JOY_LIST_TIMEOUT', 60),
+    ],
+
     'egov' => [
         'get_token' => [
             'url' => env('EGOV_GET_TOKEN_URL'),

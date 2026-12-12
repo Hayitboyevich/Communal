@@ -16,6 +16,7 @@ class Apartment extends Model
 
     protected $casts = [
         'apartment_type' => ApartmentsTypeEnum::class,
+        'kommunal' => 'array',
     ];
     protected $guarded = false;
 

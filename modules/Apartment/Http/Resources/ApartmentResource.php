@@ -19,6 +19,10 @@ class ApartmentResource extends JsonResource
             'region_soato' => $this->region_soato,
             'district_soato' => $this->district_soato,
             'cadastral_number' => $this->cadastral_number,
+            'old_cadaster_number' => $this->old_cadaster_number,
+            'mahalla' => $this->mahalla,
+            'uy' => $this->uy,
+            'kommunal' => $this->kommunal,
         ];
     }
 }
