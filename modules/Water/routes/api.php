@@ -11,10 +11,36 @@ use Modules\Water\Http\Controllers\CardController;
 use Modules\Water\Http\Controllers\FineController;
 use Modules\Water\Http\Controllers\DefectController;
 use Modules\Water\Http\Controllers\AccidentReportController;
+use Modules\Water\Http\Controllers\OgohAppealController;
+use Modules\Water\Http\Controllers\OgohReceiveController;
 
 
+/**
+ * Ogoh fuqaro chaqiradigan API (Basic auth, users.login; ruxsat: water.ogoh_integration.receive_logins)
+ */
+Route::group(['middleware' => ['basic']], function () {
+    Route::controller(OgohReceiveController::class)->prefix('ogoh/integration')->group(function () {
+        Route::post('/appeals', 'appeal');
+        Route::get('/ping', 'ping');
+    });
+});
 
 Route::group(['middleware' => ['auth:api', 'check-role']], function () {
+
+    /**
+     * Ogoh fuqarodan kelgan murojaatlar (frontend)
+     */
+    Route::controller(OgohAppealController::class)->prefix('ogoh')->group(function () {
+        Route::get('/appeals/count', 'count');
+        Route::get('/appeals/protocol/{protocolId}', 'byProtocol');
+        Route::get('/appeals/monitoring/{monitoringId}', 'byMonitoring');
+        Route::post('/appeals/{id}/message', 'message');
+        Route::post('/callbacks/{id}/retry', 'retry');
+        Route::get('/sphere-maps', 'sphereMaps');
+        Route::post('/sphere-maps', 'sphereMapSave');
+        Route::post('/sphere-maps/delete/{id}', 'sphereMapDelete');
+        Route::get('/appeals/{id?}', 'index');
+    });
 
     Route::controller(ProtocolController::class)->prefix('protocol')->group(function () {
         Route::post('/attach', 'attach');

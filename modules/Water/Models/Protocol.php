@@ -111,6 +111,12 @@ class Protocol extends Model
         return $this->hasOne(Letter::class, 'protocol_id');
     }
 
+    /** Ogoh fuqarodan kelgan bo'lsa - murojaat va integratsiya holati */
+    public function ogohAppeal(): HasOne
+    {
+        return $this->hasOne(OgohAppeal::class, 'protocol_id');
+    }
+
     /**
      * Javobgar turi: Jismoniy / Yuridik shaxs.
      * 1) user_type (2-qadamda saqlanadi)

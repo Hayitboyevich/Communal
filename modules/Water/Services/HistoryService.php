@@ -13,7 +13,7 @@ class HistoryService
 
     protected HistoryRepositoryInterface $repository;
 
-    public function __construct($tableName)
+    public function __construct(protected $tableName)
     {
         $this->repository = new HistoryRepository($tableName);
     }
@@ -31,7 +31,12 @@ class HistoryService
             return false;
         }
 
-        return $this->repository->createHistory(guid: $guid, content: $content, type: $type);
+        $historyId = $this->repository->createHistory(guid: $guid, content: $content, type: $type);
+
+        // Ogoh fuqarodan kelgan protokol/monitoring bo'lsa - holat o'zgarishi ogoh fuqaroga yuboriladi
+        app(OgohIntegrationService::class)->onHistory($this->tableName, $guid, $type, $historyId ?: null, $comment);
+
+        return $historyId;
     }
 
     private function shapeTaskContent(int $status, string $comment, ?string $date, mixed $additionalInfo): array

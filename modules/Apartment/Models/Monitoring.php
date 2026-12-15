@@ -136,5 +136,10 @@ class Monitoring extends Model
         return $this->hasOne(Letter::class);
     }
 
+    /** Ogoh fuqarodan kelgan bo'lsa - murojaat va integratsiya holati */
+    public function ogohAppeal(): HasOne
+    {
+        return $this->hasOne(\Modules\Water\Models\OgohAppeal::class, 'monitoring_id');
+    }
 
 }
