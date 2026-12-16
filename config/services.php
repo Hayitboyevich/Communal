@@ -61,12 +61,15 @@ return [
         'telegram_channel_id' => env('TURAR_JOY_SYNC_TELEGRAM_CHANNEL_ID'),
     ],
 
-    // GASN uylar ro'yxati (apartments:sync-gasn)
+    // GASN uylar (apartments:sync-gasn) va BSK (companies:sync-gasn) ro'yxatlari.
+    // API 100 so'rov/daqiqa limitga ega; 429 ni HTTP 200 + body "code":429 bilan qaytaradi.
     'turar_joy_list' => [
         'url' => env('TURAR_JOY_LIST_URL', 'https://back-turarjoy.kommunal.uz/api/gasn/list'),
+        'bsk_url' => env('TURAR_JOY_BSK_LIST_URL', 'https://back-turarjoy.kommunal.uz/api/gasn/bsk-list'),
         'login' => env('TURAR_JOY_LIST_LOGIN'),
         'password' => env('TURAR_JOY_LIST_PASSWORD'),
         'timeout' => (int) env('TURAR_JOY_LIST_TIMEOUT', 60),
+        'rate_limit_wait' => (int) env('TURAR_JOY_LIST_RATE_LIMIT_WAIT', 61),
     ],
 
     'egov' => [
