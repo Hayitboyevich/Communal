@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\DB;
  * back-turarjoy.kommunal.uz/api/gasn/list -> apartments (kalit: home_id).
  *
  * Bor uylarda FAQAT yangilanadi:
- *   region_soato, district_soato, region_id, district_id;
+ *   region_soato, district_soato, region_id, district_id, full_address, kommunal (jsonb);
  *   cadastral_number — faqat bizda bo'sh bo'lsa.
  * API'dagi null qiymat bizdagi to'ldirilgan qiymatni o'chirmaydi.
  * Yo'q uylar barcha maydonlari bilan yaratiladi
- * (kommunal, mahalla, uy, full_address, old_cadaster_number; company_id = API bsk_id = companies.company_id).
+ * (+ mahalla, uy, old_cadaster_number; company_id = API bsk_id = companies.company_id).
  *
  * API'dagi apartment.region_id / district_id — aslida soato kodlari (1724 / 1724200).
  */
@@ -50,7 +50,8 @@ class GasnApartmentSyncService
 
         $existing = DB::table('apartments')
             ->whereIn('home_id', array_keys($rows))
-            ->get(['id', 'home_id', 'cadastral_number', 'region_soato', 'district_soato', 'region_id', 'district_id'])
+            ->get(['id', 'home_id', 'cadastral_number', 'region_soato', 'district_soato', 'region_id', 'district_id',
+                'full_address', 'kommunal'])
             ->keyBy(fn ($a) => (int) $a->home_id);
         $stats['existing'] = $existing->count();
 
@@ -71,8 +72,10 @@ class GasnApartmentSyncService
                 'district_soato' => $districtSoato,
                 'region_id' => $place['region_id'],
                 'district_id' => $place['district_id'],
+                'full_address' => GasnValue::clean($a['full_address'] ?? null),
             ], fn ($v) => $v !== null);
             $cadastral = GasnValue::clean($a['cadastr_number'] ?? null);
+            $kommunal = $item['kommunal'] ?? null;
 
             $current = $existing->get($homeId);
 
@@ -84,7 +87,6 @@ class GasnApartmentSyncService
                     continue;
                 }
 
-                $kommunal = $item['kommunal'] ?? null;
                 $toInsert[] = [
                     'home_id' => $homeId,
                     'company_id' => (int) $companyId,
@@ -92,7 +94,6 @@ class GasnApartmentSyncService
                     'home_name' => GasnValue::clean($a['uy'] ?? null),
                     'uy' => GasnValue::clean($a['uy'] ?? null),
                     'mahalla' => GasnValue::clean($a['mahalla'] ?? null),
-                    'full_address' => GasnValue::clean($a['full_address'] ?? null),
                     'old_cadaster_number' => GasnValue::clean($a['old_cadaster_number'] ?? null),
                     'kommunal' => $kommunal !== null ? json_encode($kommunal, JSON_UNESCAPED_UNICODE) : null,
                     'cadastral_number' => $cadastral,
@@ -108,6 +109,11 @@ class GasnApartmentSyncService
 
             if ($cadastral !== null && GasnValue::clean($current->cadastral_number) === null) {
                 $diff['cadastral_number'] = $cadastral;
+            }
+
+            // jsonb kalit tartibini o'zgartiradi — massiv sifatida solishtiriladi
+            if ($kommunal !== null && json_decode((string) $current->kommunal, true) != $kommunal) {
+                $diff['kommunal'] = json_encode($kommunal, JSON_UNESCAPED_UNICODE);
             }
 
             if ($diff) {
