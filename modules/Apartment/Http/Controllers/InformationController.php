@@ -90,9 +90,10 @@ class InformationController extends BaseController
      * type yo'q — eski xatti-harakat (region/district company orqali).
      * type=1 — full_address bo'yicha qidiruv (region_id/district_id — uyning o'zidagi);
      * type=2 — home_id bo'yicha;
-     * type=3 — cadastral_number yoki old_cadaster_number bo'yicha; bizda bo'lmasa kadastr API dan
-     *          ma'lumot qaytariladi (source=cadastr, id/home_id = null). Apartment YARATILMAYDI —
-     *          mobil monitoringni cadastral_number bilan yaratadi.
+     * type=3 — cadastral_number yoki old_cadaster_number bo'yicha; bizda bo'lmasa va so'rov mobildan
+     *          (X-Client: mobile) kelgan bo'lsa — kadastr API dan ma'lumot qaytariladi
+     *          (source=cadastr, id/home_id = null). Apartment YARATILMAYDI — mobil monitoringni
+     *          cadastral_number bilan yaratadi. Webda kadastr API ga murojaat qilinmaydi.
      *
      * Inspektor (REGION_SCOPED_ROLES) uchun: type=1 faqat o'z viloyati bo'yicha filtrlanadi;
      * type=2/3 da topilgan uy (yoki kadastr API natijasi) boshqa viloyatga tegishli bo'lsa —
@@ -136,7 +137,8 @@ class InformationController extends BaseController
 
             $exactSearch = in_array($type, [ApartmentFilterRequest::TYPE_HOME_ID, ApartmentFilterRequest::TYPE_CADASTR], true);
 
-            if ($type === ApartmentFilterRequest::TYPE_CADASTR && !(clone $query)->exists()) {
+            // Kadastr API ga faqat mobil ilovadan kelgan so'rovda murojaat qilinadi; webda faqat bizdagi uylar
+            if ($type === ApartmentFilterRequest::TYPE_CADASTR && $this->isMobileClient($request) && !(clone $query)->exists()) {
                 return $this->cadastrFallback($request, $cadastr, $search, $regionScope);
             }
 
@@ -152,6 +154,15 @@ class InformationController extends BaseController
         } catch (\Exception $exception) {
             return $this->sendError(ErrorMessage::ERROR_1, $exception->getMessage());
         }
+    }
+
+    /** Mobil ilova har bir so'rovda shu header'ni yuboradi */
+    private const CLIENT_HEADER = 'X-Client';
+    private const CLIENT_MOBILE = 'mobile';
+
+    private function isMobileClient(ApartmentFilterRequest $request): bool
+    {
+        return strtolower(trim((string) $request->header(self::CLIENT_HEADER))) === self::CLIENT_MOBILE;
     }
 
     /** Qidiruvi o'z viloyati bilan cheklanadigan rollar */
