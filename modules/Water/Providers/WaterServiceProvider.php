@@ -17,8 +17,9 @@ class WaterServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
         $this->app->register(RepositoryServiceProvider::class);
 
-        if ($this->app->runningInConsole()) {
-            $this->commands([\Modules\Water\Console\OgohSendCallbacksCommand::class]);
-        }
+        // OGOH (yangi integratsiya) vaqtincha o'chirilgan
+        // if ($this->app->runningInConsole()) {
+        //     $this->commands([\Modules\Water\Console\OgohSendCallbacksCommand::class]);
+        // }
     }
 }

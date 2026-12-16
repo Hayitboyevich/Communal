@@ -33,8 +33,10 @@ class HistoryService
 
         $historyId = $this->repository->createHistory(guid: $guid, content: $content, type: $type);
 
+        // OGOH (yangi integratsiya) vaqtincha o'chirilgan: ogoh_appeals jadvali yo'q bazada
+        // bu so'rov Postgres tranzaksiyasini buzib, monitoring/protokol statusini o'zgartirmay qo'yardi.
         // Ogoh fuqarodan kelgan protokol/monitoring bo'lsa - holat o'zgarishi ogoh fuqaroga yuboriladi
-        app(OgohIntegrationService::class)->onHistory($this->tableName, $guid, $type, $historyId ?: null, $comment);
+        // app(OgohIntegrationService::class)->onHistory($this->tableName, $guid, $type, $historyId ?: null, $comment);
 
         return $historyId;
     }

@@ -37,7 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         })->everyMinute();
 
         $schedule->command('app:turar-joy-sync')->everyMinute()->withoutOverlapping();
-        $schedule->command('ogoh:send-callbacks')->everyMinute()->withoutOverlapping();
+        // OGOH (yangi integratsiya) vaqtincha o'chirilgan
+        // $schedule->command('ogoh:send-callbacks')->everyMinute()->withoutOverlapping();
         $schedule->command('app:check-employment-command')
             ->dailyAt('01:00')
             ->withoutOverlapping(300)
