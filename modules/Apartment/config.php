@@ -13,10 +13,12 @@ return [
         'login' => '076f02b1748d7043b622205c434c60898b1a26cce4bfd4fb80b63126eff7b394',
         'password' => '*&!&#alia'.now()->format('Y-m-d H'),
     ],
+    // Kadastr (get-cad-info, faqat POST): ClaimController::cadastr, CadastrService
     'cadastr' => [
-        'url' => 'https://api.shaffofqurilish.uz/api/v1/get-cad-info',
-        'login' => 'dev@gasn',
-        'password' => 'EkN`9?@{3v0j',
+        'url' => env('CADASTR_URL', 'https://api.shaffofqurilish.uz/api/v1/get-cad-info'),
+        'login' => env('CADASTR_LOGIN', 'dev@gasn'),
+        'password' => env('CADASTR_PASSWORD', 'EkN`9?@{3v0j'),
+        'timeout' => (int) env('CADASTR_TIMEOUT', 15),
     ],
     'hybrid' => [
         'url' => 'https://gm.post.uz',

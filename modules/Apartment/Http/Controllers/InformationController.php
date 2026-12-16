@@ -4,6 +4,7 @@ namespace Modules\Apartment\Http\Controllers;
 
 use App\Constants\ErrorMessage;
 use App\Enums\UserRoleEnum;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\BaseController;
 use App\Models\Place;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ use Modules\Apartment\Models\MonitoringStatus;
 use Modules\Apartment\Models\MonitoringType;
 use Modules\Apartment\Models\ViolationType;
 use Modules\Apartment\Models\WorkType;
+use Modules\Apartment\Services\CadastrService;
 
 class InformationController extends BaseController
 {
@@ -84,13 +86,29 @@ class InformationController extends BaseController
         }
     }
 
-    public function apartment(ApartmentFilterRequest $request, $id = null): JsonResponse
+    /**
+     * type yo'q — eski xatti-harakat (region/district company orqali).
+     * type=1 — full_address bo'yicha qidiruv (region_id/district_id — uyning o'zidagi);
+     * type=2 — home_id bo'yicha;
+     * type=3 — cadastral_number yoki old_cadaster_number bo'yicha; bizda bo'lmasa kadastr API dan
+     *          ma'lumot qaytariladi (source=cadastr, id/home_id = null). Apartment YARATILMAYDI —
+     *          mobil monitoringni cadastral_number bilan yaratadi.
+     *
+     * Inspektor (REGION_SCOPED_ROLES) uchun: type=1 faqat o'z viloyati bo'yicha filtrlanadi;
+     * type=2/3 da topilgan uy (yoki kadastr API natijasi) boshqa viloyatga tegishli bo'lsa —
+     * "Hududga tegishli emas" (403).
+     */
+    public function apartment(ApartmentFilterRequest $request, CadastrService $cadastr, $id = null): JsonResponse
     {
         $validated = $request->validated();
+        $type = isset($validated['type']) ? (int) $validated['type'] : null;
+        $search = $validated['search'] ?? null;
+        $regionScope = $type !== null ? $this->userRegionScope() : null;
+
         try {
             $query = Apartment::query()
                 ->when(
-                    !empty($validated['region_id']) || !empty($validated['district_id']),
+                    $type === null && (!empty($validated['region_id']) || !empty($validated['district_id'])),
                     function ($query) use ($validated) {
                         $query->whereHas('company', function ($query) use ($validated) {
                             $query
@@ -99,25 +117,150 @@ class InformationController extends BaseController
                         });
                     }
                 )
+                ->when($type === ApartmentFilterRequest::TYPE_ADDRESS, function ($query) use ($validated, $search, $regionScope) {
+                    $like = '%' . addcslashes($search, '%_\\') . '%';
+                    $query
+                        ->when($regionScope, fn($q) => $this->whereInRegion($q, $regionScope))
+                        ->when($validated['region_id'] ?? null, fn($q, $regionId) => $q->where('region_id', $regionId))
+                        ->when($validated['district_id'] ?? null, fn($q, $districtId) => $q->where('district_id', $districtId))
+                        ->where(fn($q) => $q
+                            ->where('full_address', 'ilike', $like)
+                            // full_address faqat GASN dan kelgan uylarda bor
+                            ->orWhereRaw("concat_ws(' ', street_name, home_name) ilike ?", [$like]));
+                })
+                ->when($type === ApartmentFilterRequest::TYPE_HOME_ID, fn($q) => $q->where('home_id', (int) $search))
+                ->when($type === ApartmentFilterRequest::TYPE_CADASTR, fn($q) => $this->whereCadastr($q, [$search]))
                 ->when($validated['apartment_type'] ?? null, fn($q, $type) => $q->where('apartment_type', $type))
                 ->when($validated['company_id'] ?? null, fn($q, $companyId) => $q->where('company_id', $companyId))
                 ->orderBy('id', 'desc');
-            if ($request->filled('per_page')) {
-                $apartments = $query->paginate($validated['per_page'])->withQueryString();
-                return $this->sendSuccess([
-                    'items' => ApartmentResource::collection($apartments),
-                    'pagination' => [
-                        'current_page' => $apartments->currentPage(),
-                        'per_page'     => $apartments->perPage(),
-                        'total'        => $apartments->total(),
-                        'last_page'    => $apartments->lastPage(),
-                    ],
-                ], 'Apartment list');
+
+            $exactSearch = in_array($type, [ApartmentFilterRequest::TYPE_HOME_ID, ApartmentFilterRequest::TYPE_CADASTR], true);
+
+            if ($type === ApartmentFilterRequest::TYPE_CADASTR && !(clone $query)->exists()) {
+                return $this->cadastrFallback($request, $cadastr, $search, $regionScope);
             }
-            return $this->sendSuccess(ApartmentResource::collection($query->get()), 'Apartment list');
+
+            if ($exactSearch && $regionScope) {
+                $scoped = $this->whereInRegion(clone $query, $regionScope);
+                if ((clone $query)->exists() && !(clone $scoped)->exists()) {
+                    return $this->notInRegion();
+                }
+                $query = $scoped;
+            }
+
+            return $this->apartmentResponse($request, $query);
         } catch (\Exception $exception) {
             return $this->sendError(ErrorMessage::ERROR_1, $exception->getMessage());
         }
+    }
+
+    /** Qidiruvi o'z viloyati bilan cheklanadigan rollar */
+    private const REGION_SCOPED_ROLES = [UserRoleEnum::APARTMENT_INSPECTOR->value];
+
+    /**
+     * Foydalanuvchi cheklangan rolda bo'lsa — uning region_id si, aks holda null.
+     * Rolni aniqlab bo'lmasa — cheklangan deb hisoblanadi.
+     */
+    private function userRegionScope(): ?int
+    {
+        $user = Auth::user();
+        if (!$user || !$user->region_id) return null;
+
+        try {
+            $roleId = (int) $user->getRoleFromToken();
+        } catch (\Throwable) {
+            return (int) $user->region_id;
+        }
+
+        return in_array($roleId, self::REGION_SCOPED_ROLES, true) ? (int) $user->region_id : null;
+    }
+
+    /**
+     * Uyning viloyati: apartments.region_id, u bo'sh bo'lsa — kompaniyaning region_id si
+     * (region_id hozircha faqat GASN dan kelgan uylarda to'ldirilgan).
+     */
+    private function whereInRegion($query, int $regionId)
+    {
+        return $query->where(fn($q) => $q
+            ->where('apartments.region_id', $regionId)
+            ->orWhere(fn($q) => $q
+                ->whereNull('apartments.region_id')
+                ->whereHas('company', fn($c) => $c->where('region_id', $regionId))));
+    }
+
+    private function notInRegion(): JsonResponse
+    {
+        return $this->sendError('Hududga tegishli emas', [], 403);
+    }
+
+    private function whereCadastr($query, array $numbers)
+    {
+        $numbers = array_values(array_unique(array_filter($numbers)));
+
+        return $query->where(fn($q) => $q
+            ->whereIn('cadastral_number', $numbers)
+            ->orWhereIn('old_cadaster_number', $numbers));
+    }
+
+    /**
+     * Bizda topilmagan kadastr: API dan olib, mobilga bizning formatda qaytaradi.
+     * API yangi raqamni ham, eskisini ham qaytaradi — bizda boshqa formatda saqlangan bo'lsa, o'sha uy qaytadi.
+     */
+    private function cadastrFallback(ApartmentFilterRequest $request, CadastrService $cadastr, string $search, ?int $regionScope): JsonResponse
+    {
+        $data = $cadastr->find($search);
+
+        if (!$data) {
+            return $this->apartmentResponse($request, collect(), 'Kadastr raqami topilmadi');
+        }
+
+        $local = $this->whereCadastr(Apartment::query(), [$data['cad_number'] ?? null, $data['cad_number_old'] ?? null])
+            ->orderBy('id', 'desc');
+        if ($local->exists()) {
+            if ($regionScope) {
+                $local = $this->whereInRegion($local, $regionScope);
+                if (!(clone $local)->exists()) return $this->notInRegion();
+            }
+            return $this->apartmentResponse($request, $local);
+        }
+
+        $item = $cadastr->toApartment($data);
+        if ($regionScope && $item['region_id'] !== $regionScope) {
+            return $this->notInRegion();
+        }
+
+        return $this->apartmentResponse($request, collect([$item]), 'Cadastr');
+    }
+
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder|\Illuminate\Support\Collection $source
+     *        Builder — bizdagi uylar; Collection — tayyor massivlar (kadastr natijasi)
+     */
+    private function apartmentResponse(ApartmentFilterRequest $request, $source, string $message = 'Apartment list'): JsonResponse
+    {
+        $isQuery = !$source instanceof \Illuminate\Support\Collection;
+
+        if (!$request->filled('per_page')) {
+            return $this->sendSuccess($isQuery ? ApartmentResource::collection($source->get()) : $source->values(), $message);
+        }
+
+        if ($isQuery) {
+            $apartments = $source->paginate($request->validated('per_page'))->withQueryString();
+            $items = ApartmentResource::collection($apartments);
+        } else {
+            $apartments = new \Illuminate\Pagination\LengthAwarePaginator($source->values(), $source->count(), (int) $request->validated('per_page'));
+            $items = $source->values();
+        }
+
+        return $this->sendSuccess([
+            'items' => $items,
+            'pagination' => [
+                'current_page' => $apartments->currentPage(),
+                'per_page'     => $apartments->perPage(),
+                'total'        => $apartments->total(),
+                'last_page'    => $apartments->lastPage(),
+            ],
+        ], $message);
     }
 
     public function monitoringStatus($id = null): JsonResponse

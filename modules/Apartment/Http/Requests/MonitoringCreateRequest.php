@@ -24,6 +24,8 @@ class MonitoringCreateRequest extends FormRequest
             'monitoring_base_id' => 'required|integer|exists:monitoring_bases,id',
             'company_id' => 'sometimes',
             'apartment_id' => 'sometimes',
+            // apartments da yo'q, kadastr API dan topilgan uy (/info/apartment?type=3, source=cadastr)
+            'cadastral_number' => 'sometimes|nullable|string|max:64',
             'region_id' => 'required|integer|exists:regions,id',
             'district_id' => 'required|integer|exists:districts,id',
             'address_commit' => 'sometimes',

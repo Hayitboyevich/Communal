@@ -11,7 +11,12 @@ class ApartmentResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'source' => 'local',
             'id' => $this->id,
+            'company_id' => $this->company_id,
+            'full_address' => $this->full_address,
+            'region_id' => $this->region_id,
+            'district_id' => $this->district_id,
             'street_name' => $this->street_name,
             'street_id' => $this->street_id,
             'home_name' => $this->home_name,

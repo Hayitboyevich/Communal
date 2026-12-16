@@ -34,6 +34,21 @@ class ApartmentFilterRequest extends FormRequest
                 Rule::exists('districts', 'id')->where('region_id', $this->input('region_id'))],
             'page' => 'sometimes|integer',
             'per_page' => 'sometimes|integer',
+            // 1 — manzil (full_address), 2 — home_id, 3 — kadastr raqami (yangi yoki eski)
+            'type' => ['bail', 'sometimes', 'integer', Rule::in([self::TYPE_ADDRESS, self::TYPE_HOME_ID, self::TYPE_CADASTR])],
+            'search' => ['bail', 'required_with:type', 'string', 'max:255',
+                Rule::when((int) $this->input('type') === self::TYPE_HOME_ID, ['regex:/^\d{1,10}$/'])],
         ];
+    }
+
+    public const TYPE_ADDRESS = 1;
+    public const TYPE_HOME_ID = 2;
+    public const TYPE_CADASTR = 3;
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('search')) {
+            $this->merge(['search' => trim((string) $this->input('search'))]);
+        }
     }
 }
