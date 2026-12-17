@@ -2,6 +2,8 @@
 
 namespace Modules\Apartment\Services;
 
+use App\Models\District;
+use App\Models\Region;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Apartment\Services\Gasn\GasnValue;
@@ -72,8 +74,13 @@ class CadastrService
             'home_name' => GasnValue::clean($data['dom_num'] ?? null),
             'uy' => GasnValue::clean($data['dom_num'] ?? null),
             'mahalla' => GasnValue::clean($data['neighborhood'] ?? null),
+            // kadastrda BSK yo'q
+            'company_id' => null,
+            'company_name' => null,
             'region_id' => $place['region_id'],
+            'region_name' => $place['region_id'] ? Region::query()->whereKey($place['region_id'])->value('name_uz') : null,
             'district_id' => $place['district_id'],
+            'district_name' => $place['district_id'] ? District::query()->whereKey($place['district_id'])->value('name_uz') : null,
             'region_soato' => $regionSoato,
             'district_soato' => $districtSoato,
             // "1" — turar (Жилой), "2" — noturar

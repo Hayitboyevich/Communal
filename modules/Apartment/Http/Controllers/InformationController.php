@@ -251,6 +251,11 @@ class InformationController extends BaseController
     {
         $isQuery = !$source instanceof \Illuminate\Support\Collection;
 
+        if ($isQuery) {
+            // company_name, region_name, district_name uchun (N+1 bo'lmasligi uchun)
+            $source->with(['company:id,company_id,company_name', 'region:id,name_uz', 'district:id,name_uz']);
+        }
+
         if (!$request->filled('per_page')) {
             return $this->sendSuccess($isQuery ? ApartmentResource::collection($source->get()) : $source->values(), $message);
         }
