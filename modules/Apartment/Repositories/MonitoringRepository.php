@@ -34,6 +34,7 @@ class MonitoringRepository implements MonitoringRepositoryInterface
                     return Monitoring::query()->where('user_id', $user->id)->where('region_id', $user->region_id);
                 case UserRoleEnum::APARTMENT_VIEWER->value:
                 case UserRoleEnum::SUPER_ADMIN->value:
+                case UserRoleEnum::LONG_TIME_USER->value:
                     return Monitoring::query();
                 case UserRoleEnum::MONITORING_VIEWER->value:
                     return Monitoring::query()->where('home_id_attached', false)->where('monitoring_status_id', '!=', MonitoringStatusEnum::NOT_DEFECT->value);

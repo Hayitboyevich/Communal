@@ -23,5 +23,6 @@ enum UserRoleEnum: int
     case REG_VIEWER = 18;
     case MONITORING_VIEWER = 19;
     case VIOLATION_TYPE_VIEWER = 20;
+    case LONG_TIME_USER = 21;
     case OGOH = 101;
 }
