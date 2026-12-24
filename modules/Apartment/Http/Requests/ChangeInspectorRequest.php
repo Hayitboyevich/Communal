@@ -18,7 +18,8 @@ class ChangeInspectorRequest extends FormRequest
         return [
             'inspector_id' => 'required|exists:users,id',
             'monitoringIds' => 'required|array',
-            'comment'=> 'required|string'
+            'comment'=> 'required|string',
+            'files' => 'required|array'
         ];
     }
 
