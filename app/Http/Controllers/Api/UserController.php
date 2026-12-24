@@ -45,6 +45,12 @@ class UserController extends BaseController
         }
     }
 
+    public function me()
+    {
+        $user = $this->user;
+        return $this->sendSuccess(UserResource::make($user), 'User retrieved successfully.');
+    }
+
     public function status(): JsonResponse
     {
         try {

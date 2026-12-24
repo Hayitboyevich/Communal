@@ -24,8 +24,8 @@ Route::controller(AuthController::class)->group(function () {
 
 
 Route::group(['middleware' => ['auth:api', 'check-role']], function () {
-
     Route::controller(UserController::class)->prefix('user')->group(function () {
+        Route::get('/me', 'me');
         Route::get('/', 'index');
         Route::get('/status', 'status');
         Route::post('/create', 'create');
