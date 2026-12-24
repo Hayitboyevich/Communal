@@ -268,7 +268,7 @@ class MonitoringService
                 $oldInspectorId = $monitoring->user_id;
                 $this->repository->update($monitoring->id, ['user_id' => $request->inspector_id, 'send_my_home' => null]);
                 $historyId = $this->createHistory($monitoring, MonitoringHistoryType::CHANGE_INSPECTOR, $request['comment'], ['old' =>  $oldInspectorId, 'new' =>  $request->inspector_id,]);
-                $monitoringHistory = $this->findById($historyId);
+                $monitoringHistory = MonitoringHistory::query()->find($historyId);
                 if (isset($request['files'])){
                     $this->saveFiles($monitoringHistory, $request['files'], 'monitoring/change-inspector/files');
                 }
