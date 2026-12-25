@@ -30,13 +30,13 @@ class ViolationReportService
     private const FULL_ACCESS_ROLES = [
         UserRoleEnum::SUPER_ADMIN,
         UserRoleEnum::APARTMENT_VIEWER,
-        UserRoleEnum::MONITORING_VIEWER,
     ];
 
     /** Faqat o'z viloyatini ko'radigan rollar */
     private const REGION_ACCESS_ROLES = [
         UserRoleEnum::APARTMENT_MANAGER,
         UserRoleEnum::REG_VIEWER,
+        UserRoleEnum::MONITORING_VIEWER,
     ];
 
     private const METRICS = ['count', 'fixed', 'fine_count', 'fine_sum', 'court', 'mib'];
@@ -92,6 +92,11 @@ class ViolationReportService
 
         foreach (self::REGION_ACCESS_ROLES as $role) {
             if ($role->value === $roleId) {
+                // region biriktirilmagan bo'lsa butun respublika ochilib qolmasin
+                if (!$user->region_id) {
+                    throw new AuthorizationException('Foydalanuvchiga viloyat biriktirilmagan');
+                }
+
                 return (int)$user->region_id;
             }
         }

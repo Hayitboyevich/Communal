@@ -13,6 +13,7 @@ use App\Models\Region;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -47,12 +48,40 @@ class MonitoringController extends BaseController
         parent::__construct();
     }
 
+    /**
+     * Monitoring kuzatuvchi faqat o'z viloyatini ko'radi: uning region_id si, boshqa rollarda null.
+     */
+    private function viewerRegionId(): ?int
+    {
+        if ((int)$this->roleId !== UserRoleEnum::MONITORING_VIEWER->value) {
+            return null;
+        }
+
+        if (!$this->user->region_id) {
+            throw new AuthorizationException('Foydalanuvchiga viloyat biriktirilmagan');
+        }
+
+        return (int)$this->user->region_id;
+    }
+
+    private function findVisible($id): Monitoring
+    {
+        $monitoring = $this->service->findById($id);
+        $regionId = $this->viewerRegionId();
+
+        if ($regionId && (int)$monitoring->region_id !== $regionId) {
+            throw new AuthorizationException('Hududga tegishli emas');
+        }
+
+        return $monitoring;
+    }
+
     public function index($id = null): JsonResponse
     {
         try {
             $filters = request()->only(['status', 'type', 'category', 'is_administrative', 'region_id', 'inspector_id', 'district_id', 'month', 'id', 'monitoring_type']);
             $monitorings = $id
-                ? $this->service->findById($id)
+                ? $this->findVisible($id)
                 : $this->service->getAll($this->user, $this->roleId, $filters)->orderBy('created_at', 'desc')->paginate(request('per_page', 15));
 
             $resource = $id
@@ -73,7 +102,7 @@ class MonitoringController extends BaseController
     public function attachHomeId($id)
     {
         $filter = request()->only(['home_id']);
-        $monitoring = Monitoring::query()->findOrFail($id);
+        $monitoring = $this->findVisible($id);
         if ($monitoring->apartment_id != null) return $this->sendError(ErrorMessage::ERROR_1, 'Home ID already attached.');
         $monitoring->apartment_id = $filter['home_id'];
         $monitoring->save();
@@ -202,7 +231,7 @@ class MonitoringController extends BaseController
         try {
             $startDate = request('date_from');
             $endDate = request('date_to');
-            $regionId = request('region_id');
+            $regionId = $this->viewerRegionId() ?? request('region_id');
 
 
             $regions = $regionId
@@ -306,7 +335,7 @@ class MonitoringController extends BaseController
             ini_set('memory_limit', '-1');
             ini_set('max_execution_time', 0);
             $filters = \request()->only(['date_from', 'date_to']);
-            return Excel::download(new MonitoringExport($id, $filters), 'protocol.xlsx');
+            return Excel::download(new MonitoringExport($this->viewerRegionId() ?? $id, $filters), 'protocol.xlsx');
         } catch (\Exception $exception) {
             return $this->sendError(ErrorMessage::ERROR_1, $exception->getMessage());
         }
@@ -333,6 +362,7 @@ class MonitoringController extends BaseController
     public function history($id): JsonResponse
     {
         try {
+            $this->findVisible($id);
             $data = $this->service->history($id);
             return $this->sendSuccess($data, 'History');
         } catch (\Exception $exception) {
@@ -440,7 +470,7 @@ class MonitoringController extends BaseController
     public function pdf($id): JsonResponse
     {
         try {
-            $monitoring = Monitoring::find($id);
+            $monitoring = $this->findVisible($id);
             $domain = URL::to('/monitoring-pdf') . '/' . $id;
 
             $qrImage = base64_encode(QrCode::format('png')->size(200)->generate($domain));
