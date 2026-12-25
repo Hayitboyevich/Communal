@@ -22,7 +22,7 @@ class UserResource extends JsonResource
                 'id' => $this->status->id,
                 'name' => $this->status->name
             ] : null,
-            'current_role' => ['id' => $this->getRoleFromToken(), Role::where('id', $this->getRoleFromToken())->first()->name],
+            'current_role' => ['id' => $this->getRoleFromToken(), 'name' => Role::where('id', $this->getRoleFromToken())->first()->name],
             'image' => $this->image ? Storage::disk('public')->url($this->image) : null,
             'region' => $this->region ? RegionResource::make($this->region) : null,
             'district' => $this->district ? DistrictResource::make($this->district) : null,
