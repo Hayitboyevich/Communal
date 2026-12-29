@@ -24,7 +24,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
+use Throwable;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthController extends BaseController
@@ -187,5 +191,48 @@ class AuthController extends BaseController
         $req = $client->get("https://id.shaffofqurilish.uz/oauth/logout?client_id=01a0cdac-95ae-736e-861b-85403355dfaf&id_token_hint=$idToken&post_logout_redirect_uri=https://ujk-nazorat.mc.uz/login");
         $req = $req->getBody()->getContents();
         return $this->sendSuccess($req, 'Session refreshed successfully.');
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return Log::channel('letter');
+    }
+    public function checkHybrid()
+    {
+        $token = null;
+        $url = config('apartment.hybrid.url').'/token';
+
+        $data = [
+            'grant_type' => config('apartment.hybrid.grant_type'),
+            'username'   => config('apartment.hybrid.username'),
+            'password'   => config('apartment.hybrid.password'),
+        ];
+
+        try {
+            $response = Http::withHeaders([
+                'Content-Type' => 'application/x-www-form-urlencoded',
+            ])->withBody(http_build_query($data), 'application/x-www-form-urlencoded')
+                ->get($url);
+
+            if ($response->successful()) {
+                $token = $response->json()['access_token'];
+            }
+
+            if (!$token) {
+                $this->logger()->error('Pochta xizmatidan token olinmadi', [
+                    'http_status' => $response->status(),
+                    // Muvaffaqiyatli javobda maxfiy ma'lumot bo'lishi mumkin
+                    'body' => $response->successful() ? null : Str::limit($response->body(), 1000),
+                ]);
+            }
+            return $token;
+        } catch (Throwable $e) {
+            $this->logger()->error('Token olishda xatolik', [
+                'exception' => get_class($e),
+                'error' => $e->getMessage(),
+            ]);
+
+            throw $e;
+        }
     }
 }
