@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 use Modules\Apartment\Const\MonitoringHistoryType;
 use Modules\Apartment\Models\MonitoringStatus;
 use Modules\Water\Http\Resources\FineResource;
@@ -82,6 +83,15 @@ class MonitoringResource extends JsonResource
             'long_term_type' => $this->long_term_type,
             'additional_comment' => $this->additional_comment,
             'additional_files' => $this->additional_files,
+            'is_home' => (bool)$this->is_home,
+            'inspection_number' => $this->inspection_number,
+            'offender_type' => $this->offender_type ? [
+                'id' => $this->offender_type->value,
+                'name' => $this->offender_type->label(),
+            ] : null,
+            'inspection_files' => collect($this->inspection_files)->map(fn($file) => [
+                'url' => Storage::disk('public')->url($file['url']),
+            ])->all(),
             'type' => $this->type,
             'regulations' => $this->regulation ? RegulationResource::make($this->regulation) : null,
             'violations' => $this->violation ? ViolationResource::make($this->violation) : null,

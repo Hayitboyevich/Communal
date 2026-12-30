@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Modules\Apartment\Const\MonitoringHistoryType;
 use Modules\Apartment\Enums\MonitoringStatusEnum;
+use Modules\Apartment\Enums\OffenderTypeEnum;
 use Modules\Water\Models\Decision;
 
 class Monitoring extends Model
@@ -31,6 +32,9 @@ class Monitoring extends Model
     {
         return [
             'additional_files' => 'array',
+            'inspection_files' => 'array',
+            'offender_type' => OffenderTypeEnum::class,
+            'is_home' => 'boolean',
         ];
     }
 

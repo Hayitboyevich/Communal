@@ -59,7 +59,8 @@ class MonitoringService
     {
         DB::beginTransaction();
         try {
-            $monitoring = $this->repository->create($request->except('images', 'docs'));
+            $monitoring = $this->repository->create($request->except('images', 'docs', 'inspection_files'));
+            $this->saveInspectionFiles($monitoring, $request->file('inspection_files'));
             $this->saveImages($monitoring, $request['images'], 'monitoring/images');
             $this->saveFiles($monitoring, $request['docs'], 'monitoring/files');
             $this->createHistory($monitoring, MonitoringHistoryType::CREATE_FIRST);
@@ -458,6 +459,18 @@ class MonitoringService
         if (!empty($files)) {
             $paths = array_map(fn($file) => $this->fileService->uploadImage($file, $filePath), $files);
             $model->documents()->createMany(array_map(fn($path) => ['url' => $path], $paths));
+        }
+    }
+
+    private function saveInspectionFiles(Monitoring $monitoring, ?array $files): void
+    {
+        if (!empty($files)) {
+            $monitoring->update([
+                'inspection_files' => array_map(
+                    fn($file) => ['url' => $this->fileService->uploadFile($file, 'monitoring/inspection-files')],
+                    array_values($files)
+                ),
+            ]);
         }
     }
 

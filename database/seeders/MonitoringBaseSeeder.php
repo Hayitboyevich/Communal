@@ -30,6 +30,10 @@ class MonitoringBaseSeeder extends Seeder
             'name' => 'Boshqa xolat'
         ]);
 
+        MonitoringBase::create([
+            'name' => MonitoringBase::ENTREPRENEUR_NAME
+        ]);
+
 
     }
 }
