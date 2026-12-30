@@ -204,8 +204,8 @@ class AuthController extends BaseController
 
         $data = [
             'grant_type' => config('apartment.hybrid.grant_type'),
-            'username'   => config('apartment.hybrid.username'),
-            'password'   => config('apartment.hybrid.password'),
+            'client_id'   => config('apartment.hybrid.client_id'),
+            'client_secret'   => config('apartment.hybrid.client_secret'),
         ];
 
         try {
